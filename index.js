@@ -3,6 +3,7 @@ const app = express();
 const crypto = require("crypto");
 const EarlyAccess = require("./models/EarlyAccess");
 const cors = require("cors");
+require("dotenv").config();
 
 app.use(express.json());
 
