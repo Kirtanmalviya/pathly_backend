@@ -1,11 +1,13 @@
 const express = require("express");
-const app = express();
-const crypto = require("crypto");
-const EarlyAccess = require("./models/EarlyAccess");
 const cors = require("cors");
-require("dotenv").config();
+const cookieParser = require("cookie-parser");
+const EarlyAccess = require("./models/EarlyAccess");
+const authRouter = require("./routes/authRouter");
+
+const app = express();
 
 app.use(express.json());
+app.use(cookieParser());
 
 app.use(
   cors({
@@ -19,22 +21,32 @@ app.use(
 app.get("/health", (req, res) => res.send("health ok"));
 app.get("/", (req, res) => res.send("home page"));
 
-app.post("/api/early-access", async (req, res) => {
-  const { email } = req.body;
-  const existingEntry = await EarlyAccess.findOne({ email });
+app.post("/api/early-access", async (req, res, next) => {
+  try {
+    const email = String(req.body.email || "")
+      .trim()
+      .toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      return res.status(400).json({ message: "Please enter a valid email" });
+    }
 
-  if (existingEntry) {
-    return res.status(400).json({ message: "Email already exists" });
+    const existing = await EarlyAccess.findOne({ email });
+    if (existing) {
+      return res.status(400).json({ message: "Email already exists" });
+    }
+
+    await new EarlyAccess({ email }).save();
+    res.status(201).json({ message: "Email added successfully" });
+  } catch (err) {
+    next(err);
   }
-
-  const newEntry = new EarlyAccess({ email });
-  await newEntry.save();
-  res.status(201).json({ message: "Email added successfully" });
 });
 
-app.get("/api/auth/github", (req, res) => {});
-app.get("/api/auth/github/callback", (req, res) => {});
-app.get("/api/auth/me", (req, res) => {});
-app.post("/api/auth/logout", (req, res) => {});
+app.use("/api/auth", authRouter);
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ message: "Something went wrong" });
+});
 
 module.exports = app;
