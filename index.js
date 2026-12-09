@@ -43,6 +43,7 @@ app.post("/api/early-access", async (req, res, next) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/github", require("./routes/githubRouter"));
 
 app.use((err, req, res, next) => {
   console.error(err);

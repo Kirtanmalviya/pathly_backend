@@ -7,6 +7,7 @@ const userSchema = new mongoose.Schema(
     name: { type: String, default: "" },
     email: { type: String, default: "" },
     avatar: { type: String, default: "" },
+    githubAccessToken: { type: String, required: true },
     lastLoginAt: { type: Date },
   },
   { timestamps: true },

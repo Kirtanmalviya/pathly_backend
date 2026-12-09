@@ -8,10 +8,11 @@ const COOKIE_OPTIONS = {
   sameSite: "lax",
   secure: process.env.NODE_ENV === "production",
 };
+
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 
-// 1. Login/Register button yahin se shuru hota hai
 const githubLogin = (req, res) => {
+  console.log("Github login hit");
   const state = crypto.randomBytes(16).toString("hex");
   res.cookie("oauth_state", state, {
     ...COOKIE_OPTIONS,
@@ -27,7 +28,6 @@ const githubLogin = (req, res) => {
   res.redirect(`https://github.com/login/oauth/authorize?${params.toString()}`);
 };
 
-// 2. GitHub yahan wapas bhejta hai: existing user ho to login, naya ho to register
 const githubCallback = async (req, res) => {
   const { code, state } = req.query;
   const savedState = req.cookies?.oauth_state;
@@ -40,7 +40,6 @@ const githubCallback = async (req, res) => {
   }
 
   try {
-    // code -> access token
     const { data: tokenData } = await axios.post(
       "https://github.com/login/oauth/access_token",
       {
@@ -67,10 +66,8 @@ const githubCallback = async (req, res) => {
       },
     });
 
-    // profile lo
     const { data: profile } = await gh.get("/user");
 
-    // email optional hai: permission na ho to profile wali email use karenge
     let email = profile.email || "";
     try {
       const { data: emails } = await gh.get("/user/emails");
@@ -89,6 +86,7 @@ const githubCallback = async (req, res) => {
       name: profile.name || "",
       email,
       avatar: profile.avatar_url || "",
+      githubAccessToken: tokenData.access_token,
       lastLoginAt: new Date(),
     };
 
